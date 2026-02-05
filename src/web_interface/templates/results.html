@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Results - ETA IQ</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+        .header {
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .metadata {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .metadata-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .metadata-item:last-child {
+            border-bottom: none;
+        }
+        .label {
+            font-weight: 600;
+            color: #495057;
+        }
+        .value {
+            color: #212529;
+        }
+        .financial-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .financial-table th,
+        .financial-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .financial-table th {
+            background-color: #007bff;
+            color: white;
+            font-weight: 600;
+        }
+        .financial-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        .number {
+            text-align: right;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        .positive {
+            color: #28a745;
+        }
+        .negative {
+            color: #dc3545;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #dee2e6;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+        }
+        .tab.active {
+            color: #007bff;
+            border-bottom-color: #007bff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .json-viewer {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .validation-status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .validation-valid {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .validation-invalid {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .confidence-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+            transition: width 0.3s ease;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #007bff;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .download-btn {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .download-btn:hover {
+            background-color: #218838;
+            color: white;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Upload</a>
+        
+        <div class="header">
+            <h1>Processing Results</h1>
+            <p>Document: <strong>{{ data.original_filename }}</strong></p>
+        </div>
+        
+        <div class="metadata">
+            <h3>Document Information</h3>
+            <div class="metadata-grid">
+                <div class="metadata-item">
+                    <span class="label">Company Name:</span>
+                    <span class="value">{{ data.company_name }}</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="label">Processing Date:</span>
+                    <span class="value">
+                        {% if data.processing_timestamp %}
+                            {% if data.processing_timestamp is string %}
+                                {{ data.processing_timestamp[:19].replace('T', ' ') }}
+                            {% else %}
+                                {{ data.processing_timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="metadata-item">
+                    <span class="label">Status:</span>
+                    <span class="value">{{ data.status }}</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="label">Data Quality Score:</span>
+                    <span class="value">{{ "%.1f%%" | format(data.eta_iq_data.metadata.data_quality_score * 100) if data.eta_iq_data.metadata.data_quality_score else 'N/A' }}</span>
+                </div>
+            </div>
+            
+            {% if data.eta_iq_data.metadata.extraction_confidence %}
+            <div style="margin-top: 15px;">
+                <span class="label">Extraction Confidence:</span>
+                <div class="confidence-bar" style="margin-top: 5px;">
+                    <div class="confidence-fill" style="width: {{ data.eta_iq_data.metadata.extraction_confidence * 100 }}%"></div>
+                </div>
+                <small>{{ "%.1f%%" | format(data.eta_iq_data.metadata.extraction_confidence * 100) }}</small>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if data.validation_result %}
+        <div class="validation-status {{ 'validation-valid' if data.validation_result.is_valid else 'validation-invalid' }}">
+            <strong>Validation Status:</strong> 
+            {{ 'Valid' if data.validation_result.is_valid else 'Invalid' }}
+            
+            {% if data.validation_result.errors %}
+            <ul style="margin-top: 10px;">
+                {% for error in data.validation_result.errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            
+            {% if data.validation_result.warnings %}
+            <div style="margin-top: 10px;">
+                <strong>Warnings:</strong>
+                <ul>
+                    {% for warning in data.validation_result.warnings %}
+                    <li>{{ warning }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <div style="margin-bottom: 20px;">
+            <button class="download-btn" onclick="downloadJSON()">Download ETA IQ JSON</button>
+            <button class="download-btn" onclick="downloadRawData()">Download Raw Data</button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('historicals')">ETA IQ Historicals</button>
+            <button class="tab" onclick="showTab('classified')">Classified Data</button>
+            <button class="tab" onclick="showTab('raw')">Raw JSON</button>
+        </div>
+        
+        <div id="historicals" class="tab-content active">
+            <h3>Financial Historicals (ETA IQ Format)</h3>
+            
+            {% if data.eta_iq_data.historicals %}
+            <table class="financial-table">
+                <thead>
+                    <tr>
+                        <th>Line Item</th>
+                        {% for year in data.eta_iq_data.historicals.years %}
+                        <th class="number">{{ year }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Gross Revenue</strong></td>
+                        {% for value in data.eta_iq_data.historicals.gross_revenue %}
+                        <td class="number {{ 'positive' if value > 0 else 'negative' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Cost of Goods Sold</strong></td>
+                        {% for value in data.eta_iq_data.historicals.cost_of_goods_sold %}
+                        <td class="number {{ 'negative' if value > 0 else 'positive' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr style="border-top: 2px solid #007bff;">
+                        <td><strong>Gross Profit</strong></td>
+                        {% for value in data.eta_iq_data.historicals.calculated_fields.gross_profit %}
+                        <td class="number {{ 'positive' if value > 0 else 'negative' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Operating Expenses</strong></td>
+                        {% for value in data.eta_iq_data.historicals.operating_expenses %}
+                        <td class="number {{ 'negative' if value > 0 else 'positive' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Other Income</strong></td>
+                        {% for value in data.eta_iq_data.historicals.other_income %}
+                        <td class="number {{ 'positive' if value > 0 else 'negative' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr style="border-top: 2px solid #007bff;">
+                        <td><strong>EBITDA</strong></td>
+                        {% for value in data.eta_iq_data.historicals.calculated_fields.ebitda %}
+                        <td class="number {{ 'positive' if value > 0 else 'negative' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Depreciation & Amortization</strong></td>
+                        {% for value in data.eta_iq_data.historicals.sellers_depreciation_amortization %}
+                        <td class="number {{ 'negative' if value > 0 else 'positive' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Interest Expenses</strong></td>
+                        {% for value in data.eta_iq_data.historicals.sellers_interest_expenses %}
+                        <td class="number {{ 'negative' if value > 0 else 'positive' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Income Taxes</strong></td>
+                        {% for value in data.eta_iq_data.historicals.sellers_income_taxes %}
+                        <td class="number {{ 'negative' if value > 0 else 'positive' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr style="border-top: 2px solid #007bff;">
+                        <td><strong>Net Income</strong></td>
+                        {% for value in data.eta_iq_data.historicals.calculated_fields.net_income %}
+                        <td class="number {{ 'positive' if value > 0 else 'negative' if value < 0 else '' }}">
+                            ${{ "{:,.0f}".format(value) }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+        
+        <div id="classified" class="tab-content">
+            <h3>Classified Line Items</h3>
+            <div class="json-viewer">
+                <pre>{{ data.classified_data | tojson(indent=2) }}</pre>
+            </div>
+        </div>
+        
+        <div id="raw" class="tab-content">
+            <h3>Complete ETA IQ JSON Output</h3>
+            <div class="json-viewer">
+                <pre>{{ data.eta_iq_data | tojson(indent=2) }}</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+        
+        function downloadJSON() {
+            const data = {{ data.eta_iq_data | tojson }};
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '{{ data.company_name }}_eta_iq_data.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        function downloadRawData() {
+            const data = {
+                extracted_data: {{ data.extracted_data | tojson }},
+                classified_data: {{ data.classified_data | tojson }},
+                validation_result: {{ data.validation_result | tojson }}
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '{{ data.company_name }}_raw_processing_data.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
